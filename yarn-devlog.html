@@ -383,22 +383,28 @@
     // ── CONTROL PAGES (verified from yarn.lua draw_page PAGES table) ──────────
     (function() {
       const grid = document.getElementById('pages-grid');
+      // the four pages, in code order (PAGES table in yarn.lua)
       const pages = [
         ['weight',  'tension',  'level into the weave · grain pitch (free, ±24 st)'],
-        ['density', 'tilt',     'grain spawn rate · per-bobbin shelf EQ at 1.2 kHz'],
         ['position','length',   'read point in the buffer · grain duration'],
+        ['density', 'tilt',     'grain spawn rate · per-bobbin shelf EQ at 1.2 kHz'],
         ['reverse', 'stutter',  'chance a grain plays backward · chance it jumps random'],
-        ['scatter', 'twist',    'fan jitter to rate/pan/size · position jitter'],
       ];
       pages.forEach((p, i) => {
         const chip = document.createElement('div');
         chip.className = 'page-chip';
         chip.innerHTML =
-          `<div class="pn">PAGE ${i + 1}/5</div>` +
+          `<div class="pn">PAGE ${i + 1}/4</div>` +
           `<div class="pp">${p[0]} · ${p[1]}</div>` +
           `<div class="pd">${p[2]}</div>`;
         grid.appendChild(chip);
       });
+      // twist, scatter, pan are PARAMS-menu-only — not pages
+      const note = document.createElement('p');
+      note.className = 'cap';
+      note.style.marginTop = '12px';
+      note.textContent = 'twist · scatter · pan live in the PARAMS menu, not on a page.';
+      grid.parentNode.appendChild(note);
     })();
 
     // ── KEYBOARD / GAMEPAD NAV ───────────────────────────────────────────────
