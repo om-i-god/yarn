@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>yarn — devlog</title>
+  <style>
+    :root {
+      --bg:     #0a0b0d;
+      --panel:  #111318;
+      --border: #232833;
+      --dim:    #3b4452;
+      --mid:    #5d6a7e;
+      --accent: #b98a6a;       /* warm wool */
+      --glow:   #d8a987;
+      --thread: #8fa6c4;       /* indigo thread */
+      --text:   #e6e2d8;
+      --faint:  #97928a;
+      --green:  #7fa07a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ── HERO ── */
+    .hero { text-align: center; padding: 76px 0 56px; }
+    #loom-cv {
+      display: block;
+      margin: 0 auto 34px;
+      width: 300px;
+      height: 150px;
+      border: 1px solid var(--border);
+      background: #06070a;
+    }
+    h1.title {
+      font-size: 42px; letter-spacing: 0.22em; color: var(--accent);
+      font-weight: normal; line-height: 1;
+    }
+    .subtitle { color: var(--faint); font-size: 13px; letter-spacing: 0.2em; margin-top: 10px; text-transform: lowercase; }
+    .meta { color: var(--dim); font-size: 11px; letter-spacing: 0.15em; margin-top: 8px; }
+
+    /* ── SECTIONS ── */
+    .section { margin-top: 64px; }
+    .section-label {
+      font-size: 10px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--accent);
+      border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 28px;
+    }
+    .concept p { color: var(--text); margin-bottom: 18px; max-width: 640px; }
+    .concept p:last-child { margin-bottom: 0; }
+    em { color: var(--accent); font-style: normal; }
+    code { color: var(--green); font-size: 12px; }
+
+    /* ── SIGNAL FLOW ── */
+    #flow-cv {
+      display: block; width: 100%; max-width: 600px; height: 96px;
+      margin: 4px 0 8px; border: 1px solid var(--border); background: #06070a;
+    }
+    .cap { color: var(--dim); font-size: 11px; letter-spacing: 0.05em; }
+
+    /* ── CARDS ── */
+    .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 520px) { .cards-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); padding: 18px 20px; position: relative; }
+    .card .tag { position: absolute; top: 12px; right: 14px; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--mid); }
+    .card-name { color: var(--accent); font-size: 15px; margin-bottom: 10px; letter-spacing: 0.05em; }
+    .card-desc { color: var(--faint); font-size: 12px; line-height: 1.6; }
+    .card-desc .out { color: var(--text); display: block; margin-top: 6px; }
+
+    /* ── PAGES GRID (control pages) ── */
+    .pages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .page-chip { background: var(--panel); border: 1px solid var(--border); padding: 12px 14px; }
+    .page-chip .pn { color: var(--dim); font-size: 9px; letter-spacing: 0.3em; }
+    .page-chip .pp { color: var(--accent); font-size: 13px; margin-top: 4px; letter-spacing: 0.05em; }
+    .page-chip .pd { color: var(--faint); font-size: 10px; line-height: 1.5; margin-top: 6px; }
+
+    /* ── TABLES ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; color: var(--mid); font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; padding: 0 12px 10px 0; border-bottom: 1px solid var(--border); }
+    td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+    td:first-child { color: var(--accent); white-space: nowrap; width: 130px; }
+    td.note { color: var(--faint); font-size: 11px; }
+
+    /* ── DEVLOG ── */
+    .log-entry { margin-bottom: 40px; }
+    .log-date { color: var(--accent); font-size: 11px; letter-spacing: 0.3em; border-left: 2px solid var(--accent); padding-left: 12px; margin-bottom: 14px; }
+    .log-body { padding-left: 14px; border-left: 1px solid var(--border); }
+    .log-body p { color: var(--faint); margin-bottom: 12px; font-size: 13px; line-height: 1.7; }
+    .log-body p span.hl { color: var(--text); }
+    .log-body p:last-child { margin-bottom: 0; }
+
+    /* ── FOOTER ── */
+    .footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--dim); font-size: 11px; letter-spacing: 0.1em; text-align: center; }
+
+    /* ── NAV ── */
+    .nav { position: sticky; top: 0; background: rgba(10,11,13,0.95); border-bottom: 1px solid var(--border); padding: 10px 0; display: flex; gap: 18px; flex-wrap: wrap; z-index: 10; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; }
+    .nav a { color: var(--dim); text-decoration: none; transition: color 0.2s; }
+    .nav a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <section class="hero">
+    <canvas id="loom-cv" width="300" height="150"></canvas>
+    <h1 class="title">yarn</h1>
+    <p class="subtitle">a live granular loom</p>
+    <p class="meta">norns · yarn engine · 6 bobbins · 30s buffer · 2026</p>
+  </section>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <a href="#concept">concept</a>
+    <a href="#flow">signal flow</a>
+    <a href="#bobbin">the bobbin</a>
+    <a href="#tilt">tilt &amp; tension</a>
+    <a href="#gestures">gestures</a>
+    <a href="#pages">control pages</a>
+    <a href="#devlog">devlog</a>
+  </nav>
+
+  <!-- CONCEPT -->
+  <section class="section" id="concept">
+    <p class="section-label">concept</p>
+    <div class="concept">
+      <p>
+        <em>yarn</em> is a live-buffer granular sampler for norns. There is no file loading and no
+        sampler in the load-a-wav sense: live input is continuously written into a 30-second
+        circular buffer, and six independent grain voices read back out of that same buffer. The
+        fiber-arts vocabulary runs all the way through the code — the voices are <em>bobbins</em>,
+        their parameters are <em>weight, tension, twist, length, density, scatter</em>, the one-shot
+        trigger is a <em>stitch</em>, and the fade-out gesture is a <em>drop</em>. The header states
+        the metaphor plainly: input feeds the buffer and the six bobbins "weave it back into cloth."
+      </p>
+      <p>
+        It's a single audio path with no MIDI, no pitch tracking, and no clock-locked sequencing —
+        the instrument is something you <em>play continuously into and shape</em>, not something you
+        trigger in time. yarn is for playing the recent past as texture.
+      </p>
+    </div>
+  </section>
+
+  <!-- SIGNAL FLOW -->
+  <section class="section" id="flow">
+    <p class="section-label">signal flow</p>
+    <canvas id="flow-cv" width="600" height="96"></canvas>
+    <p class="cap">input → RecordBuf (30s circular) → 6 × grain bobbins → master crush → reverb → out</p>
+    <div class="concept" style="margin-top:18px">
+      <p>
+        The recorder sums stereo input to mono, scales it, and writes into a 30-second mono buffer
+        via <code>RecordBuf</code> with <code>loop:1</code> — a true circular buffer. The six grain
+        streams are allocated in a tail group, all reading the one shared buffer and summing to the
+        output, each starting silent until you give it weight. A single master <code>Decimator</code>
+        crush sits at the very tail, processing the combined ensemble, before the global reverb bloom.
+      </p>
+    </div>
+  </section>
+
+  <!-- THE BOBBIN -->
+  <section class="section" id="bobbin">
+    <p class="section-label">the bobbin — a continuous cloud, not a one-shot</p>
+    <div class="concept">
+      <p>
+        The central design choice: each bobbin is a <em>continuous grain stream</em>, not a
+        triggered sample player. An <code>Impulse.kr(density)</code> fires grains forever — the
+        bobbin is always sounding once it has weight, and you sculpt the texture by moving its
+        parameters. Each grain re-rolls its decisions per trigger via <code>TRand.kr</code>:
+      </p>
+    </div>
+    <div class="cards-grid">
+      <div class="card">
+        <span class="tag">per grain</span>
+        <p class="card-name">stutter</p>
+        <p class="card-desc">A glitch surface as probability, not a mode.
+          <span class="out">With probability <code>stutter</code>, the grain ignores its smooth position and jumps to a fully random point in the buffer — shredding continuity into scattered fragments. At 0 the bobbin is clean; at 1 every grain glitches.</span>
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag">per grain</span>
+        <p class="card-name">reverse</p>
+        <p class="card-desc">A fraction of grains play backwards.
+          <span class="out">With probability <code>reverse</code>, the grain's playback rate sign flips, so some grains run in reverse while the rest play forward — woven through the same stream.</span>
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag">per grain</span>
+        <p class="card-name">twist · scatter</p>
+        <p class="card-desc">Jitter, spread around the center.
+          <span class="out"><em>twist</em> scatters each grain's read position around <code>position</code>; <em>scatter</em> is a macro that fans one value out to rate, pan, and size jitter at once.</span>
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag">per grain</span>
+        <p class="card-name">length · density</p>
+        <p class="card-desc">Grain size and spawn rate.
+          <span class="out"><em>length</em> sets each grain's duration; <em>density</em> the <code>Impulse</code> rate — together they range from sparse pointillism to a smooth continuous wash.</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TILT & TENSION -->
+  <section class="section" id="tilt">
+    <p class="section-label">tilt &amp; tension</p>
+    <div class="concept">
+      <p>
+        <em>tension</em> is grain pitch, in semitones (−24…+24), converted to a playback rate in Lua
+        before being sent. It does <em>not</em> track the input — the buffer is just material, and
+        each bobbin re-pitches it freely. yarn is about transforming captured sound, not
+        transcribing it.
+      </p>
+      <p>
+        Each bobbin also carries its own <em>tilt</em> EQ (−1…+1): a high shelf and a low shelf both
+        at 1.2&nbsp;kHz driven with opposite gains, so positive tilt brightens and negative darkens,
+        pivoting around the same frequency (lagged so sweeping doesn't zipper). Giving each cloud its
+        own tone lets the six occupy different spectral regions — one dark and bedded, another bright
+        and airy — without a global EQ flattening them together.
+      </p>
+    </div>
+  </section>
+
+  <!-- GESTURES -->
+  <section class="section" id="gestures">
+    <p class="section-label">the three gestures</p>
+    <table>
+      <thead><tr><th>gesture</th><th>what it does</th></tr></thead>
+      <tbody>
+        <tr><td>freeze (K2)</td><td class="note">stops the recorder (<code>rec_on → 0</code>). The grains read the buffer regardless of whether it's being written, so freeze holds the last 30 seconds as a fixed bed the bobbins keep weaving — "stop the recorder, keep the looms running."</td></tr>
+        <tr><td>stitch (K3 tap)</td><td class="note">a single one-shot grain with a short percussive envelope that frees itself — fired at the selected bobbin's current position, tension-rate, length, and pan. One deliberate pluck from the cloth.</td></tr>
+        <tr><td>drop (K3 hold)</td><td class="note">a 4-second fade-out of the selected bobbin's weight, handled entirely in Lua — it writes the faded value back into the param so the on-screen weight bar tracks the fade. The engine grain streams stay dumb and continuous; the gesture logic lives with the UI state.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- CONTROL PAGES -->
+  <section class="section" id="pages">
+    <p class="section-label">control pages</p>
+    <div class="concept">
+      <p>
+        The scheme reaches the per-bobbin params through three encoders with no held-modifier
+        chords: <em>E1</em> selects the bobbin (1–6), <em>K1</em> taps to advance through the pages,
+        and <em>E2&nbsp;/&nbsp;E3</em> edit the two params on the current page. Edits call
+        <code>params:delta</code>, so the PARAMS menu and the encoders stay one source of truth.
+      </p>
+    </div>
+    <div class="pages-grid" id="pages-grid"></div>
+  </section>
+
+  <!-- DEVLOG -->
+  <section class="section" id="devlog">
+    <p class="section-label">devlog</p>
+    <div class="log-entry">
+      <p class="log-date">2026-05-07 — v1.3</p>
+      <div class="log-body">
+        <p>
+          <span class="hl">The repo's single committed state.</span> yarn arrives whole as a live
+          granular loom: a 30-second circular record buffer, six continuous grain bobbins reading
+          from it, per-grain probabilistic stutter and reverse, free non-tracking tension pitch,
+          per-bobbin tilt EQ, and a master decimator crush feeding the global reverb.
+        </p>
+        <p>
+          The gestures are deliberately spare — freeze, stitch, drop — and the four-encoder,
+          tap-cycled page scheme keeps eight per-bobbin params reachable without menu-diving. An
+          <code>init</code> safety net enables the norns master limiter before anything else, a
+          guardrail against six grain streams plus freeze plus crush stacking into clipping.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <p>yarn · norns · 2026 · personal devlog</p>
+  </footer>
+
+  <script>
+    const WOOL = '216,169,135', THREAD = '143,166,196', DIMC = '59,68,82', GRN = '127,160,122';
+    const rgba = (c, a) => 'rgba(' + c + ',' + a + ')';
+
+    // ── HERO: six bobbins pulling grain-threads from a scrolling buffer ───────
+    (function() {
+      const cv = document.getElementById('loom-cv');
+      const g = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const N = 6;                 // six bobbins
+      const bufY = 18;             // buffer band near top
+      let running = true;
+      // pre-roll a wandering buffer waveform
+      const buf = [];
+      for (let i = 0; i < W; i++) buf.push(Math.sin(i * 0.13) * 0.5 + Math.sin(i * 0.31 + 1) * 0.3 + Math.sin(i * 0.05) * 0.2);
+      const bobbins = [];
+      for (let i = 0; i < N; i++) bobbins.push({ x: (i + 1) * W / (N + 1), read: Math.random() * W, sp: 0.3 + i * 0.12, hue: i });
+
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (!running) return;
+        const t = now / 1000;
+        g.clearRect(0, 0, W, H);
+
+        // scrolling buffer band (the live circular buffer)
+        const off = (t * 40) % W;
+        g.strokeStyle = rgba(THREAD, 0.55); g.lineWidth = 1; g.beginPath();
+        for (let x = 0; x <= W; x += 2) {
+          const v = buf[(x + Math.floor(off)) % W];
+          const y = bufY + v * 9;
+          x ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.stroke();
+        g.fillStyle = rgba(DIMC, 1); g.font = '8px monospace';
+        g.fillText('30s buffer', 4, 10);
+
+        // bobbins along the bottom, each pulling a thread of grains up to the buffer
+        for (const b of bobbins) {
+          b.read += b.sp; if (b.read > W) b.read -= W;
+          const bx = b.x, by = H - 12;
+          const tapX = b.read;
+          // the thread: from bobbin up to its read point in the buffer, woven with grain dots
+          g.strokeStyle = rgba(WOOL, 0.22); g.lineWidth = 1;
+          g.beginPath(); g.moveTo(bx, by); g.lineTo(tapX, bufY); g.stroke();
+          // grains travelling along the thread
+          for (let k = 0; k < 5; k++) {
+            const f = ((t * (0.4 + b.hue * 0.05) + k / 5) % 1);
+            const gx = bx + (tapX - bx) * f;
+            const gy = by + (bufY - by) * f;
+            g.fillStyle = rgba(WOOL, 0.5 + 0.5 * Math.sin(f * Math.PI));
+            g.beginPath(); g.arc(gx, gy, 1.4, 0, 7); g.fill();
+          }
+          // the bobbin spool
+          g.fillStyle = rgba(WOOL, 0.85);
+          g.beginPath(); g.arc(bx, by, 3.2, 0, 7); g.fill();
+          g.strokeStyle = rgba(WOOL, 0.3);
+          g.beginPath(); g.arc(bx, by, 5 + Math.sin(t * 2 + b.hue) * 1.2, 0, 7); g.stroke();
+        }
+      }
+      requestAnimationFrame(frame);
+      if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => running = e.isIntersecting)).observe(cv);
+    })();
+
+    // ── SIGNAL FLOW: animated chain ──────────────────────────────────────────
+    (function() {
+      const cv = document.getElementById('flow-cv');
+      const g = cv.getContext('2d');
+      const W = cv.width, H = cv.height, midY = H / 2;
+      const stages = ['input', 'RecordBuf\n30s loop', '6 × grain', 'crush', 'reverb', 'out'];
+      let running = true;
+      function box(x, w, label, hot) {
+        g.strokeStyle = rgba(hot ? WOOL : DIMC, 1); g.lineWidth = 1;
+        g.strokeRect(x, midY - 16, w, 32);
+        g.fillStyle = rgba(hot ? WOOL : '151,146,138', 0.95); g.font = '9px monospace';
+        const lines = label.split('\n');
+        lines.forEach((ln, i) => g.fillText(ln, x + 5, midY - (lines.length > 1 ? 1 : -3) + i * 10));
+      }
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (!running) return;
+        const t = now / 1000;
+        g.clearRect(0, 0, W, H);
+        const n = stages.length;
+        const gap = 10, w = (W - 16 - gap * (n - 1)) / n;
+        const hot = Math.floor(t * 1.6) % n;       // a pulse travels the chain
+        for (let i = 0; i < n; i++) {
+          const x = 8 + i * (w + gap);
+          box(x, w, stages[i], i === hot);
+          if (i < n - 1) {
+            const ax = x + w, ax2 = x + w + gap;
+            g.strokeStyle = rgba(THREAD, 0.6); g.beginPath(); g.moveTo(ax, midY); g.lineTo(ax2, midY); g.stroke();
+            g.beginPath(); g.moveTo(ax2 - 3, midY - 2); g.lineTo(ax2, midY); g.lineTo(ax2 - 3, midY + 2); g.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(frame);
+      if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => running = e.isIntersecting)).observe(cv);
+    })();
+
+    // ── CONTROL PAGES (verified from yarn.lua draw_page PAGES table) ──────────
+    (function() {
+      const grid = document.getElementById('pages-grid');
+      const pages = [
+        ['weight',  'tension',  'level into the weave · grain pitch (free, ±24 st)'],
+        ['density', 'tilt',     'grain spawn rate · per-bobbin shelf EQ at 1.2 kHz'],
+        ['position','length',   'read point in the buffer · grain duration'],
+        ['reverse', 'stutter',  'chance a grain plays backward · chance it jumps random'],
+        ['scatter', 'twist',    'fan jitter to rate/pan/size · position jitter'],
+      ];
+      pages.forEach((p, i) => {
+        const chip = document.createElement('div');
+        chip.className = 'page-chip';
+        chip.innerHTML =
+          `<div class="pn">PAGE ${i + 1}/5</div>` +
+          `<div class="pp">${p[0]} · ${p[1]}</div>` +
+          `<div class="pd">${p[2]}</div>`;
+        grid.appendChild(chip);
+      });
+    })();
+
+    // ── KEYBOARD / GAMEPAD NAV ───────────────────────────────────────────────
+    (function() {
+      const SECTIONS = ['concept','flow','bobbin','tilt','gestures','pages','devlog'];
+      let cur = -1;
+      const hud = document.createElement('div');
+      Object.assign(hud.style, {
+        position: 'fixed', bottom: '18px', right: '20px', fontSize: '10px',
+        letterSpacing: '0.2em', color: 'var(--dim)', fontFamily: 'Courier New, monospace',
+        opacity: '0', transition: 'opacity 0.4s', pointerEvents: 'none', zIndex: '100',
+        textAlign: 'right', lineHeight: '1.8', whiteSpace: 'pre',
+      });
+      document.body.appendChild(hud);
+      let timer;
+      const show = t => { hud.textContent = t; hud.style.opacity = '1'; clearTimeout(timer); timer = setTimeout(() => hud.style.opacity = '0', 2000); };
+      const jump = id => { const el = document.getElementById(id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); show('→ ' + id); } };
+      const nav = d => { cur = Math.max(-1, Math.min(SECTIONS.length - 1, cur + d)); if (cur < 0) { window.scrollTo({ top: 0, behavior: 'smooth' }); show('→ top'); } else jump(SECTIONS[cur]); };
+      const STEP = 120;
+      document.addEventListener('keydown', e => {
+        if (e.key >= '1' && e.key <= '7' && !e.ctrlKey && !e.metaKey) { cur = +e.key - 1; jump(SECTIONS[cur]); return; }
+        if (e.key === '0') { cur = -1; window.scrollTo({ top: 0, behavior: 'smooth' }); show('→ top'); return; }
+        switch (e.key) {
+          case 'ArrowDown': case 'j': window.scrollBy({ top:  STEP, behavior: 'smooth' }); break;
+          case 'ArrowUp':   case 'k': window.scrollBy({ top: -STEP, behavior: 'smooth' }); break;
+          case 'ArrowRight':case 'l': e.preventDefault(); nav(+1); break;
+          case 'ArrowLeft': case 'h': e.preventDefault(); nav(-1); break;
+          case 'g': cur = -1; window.scrollTo({ top: 0, behavior: 'smooth' }); show('→ top'); break;
+          case 'G': cur = SECTIONS.length - 1; window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); show('→ end'); break;
+          case '?': show('0 top · 1–7 sections\nh/l ← → sections\nj/k ↑↓ scroll'); break;
+        }
+      });
+      let gi = null, gl = null; const CD = 250;
+      window.addEventListener('gamepadconnected', e => { gi = e.gamepad.index; show('controller connected'); if (!gl) loop(); });
+      window.addEventListener('gamepaddisconnected', e => { if (e.gamepad.index === gi) { gi = null; show('controller disconnected'); } });
+      function loop() {
+        const last = {};
+        (function tick() {
+          gl = requestAnimationFrame(tick);
+          if (gi === null) return;
+          const gp = navigator.getGamepads()[gi]; if (!gp) return;
+          const now = Date.now();
+          const p = (b, k, cd) => { if (gp.buttons[b]?.pressed && now - (last[k] || 0) > (cd || CD)) { last[k] = now; return true; } return false; };
+          if (p(15, 'r')) nav(+1);
+          if (p(14, 'l')) nav(-1);
+          if (p(13, 'd', 80)) window.scrollBy({ top:  STEP });
+          if (p(12, 'u', 80)) window.scrollBy({ top: -STEP });
+          if (p(0, 'a')) nav(+1);
+          if (p(1, 'b')) nav(-1);
+          const y = gp.axes[1] || 0;
+          if (Math.abs(y) > 0.2) window.scrollBy({ top: y * 14 });
+        })();
+      }
+      setTimeout(() => show('press ? for keys'), 1800);
+    })();
+  </script>
+</body>
+</html>

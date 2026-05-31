@@ -142,8 +142,8 @@ without any held-modifier chords:
 - **K1** taps to advance through four pages.
 - **E2 / E3** edit the two params on the current page.
 
-The four pages are `weight | tension`, `position | length`, `density | tilt`,
-`reverse | stutter`. **K2** toggles freeze; **K3** stitches (long-press drops).
+The five pages are `weight | tension`, `density | tilt`, `position | length`,
+`reverse | stutter`, `scatter | twist`. **K2** toggles freeze; **K3** stitches (long-press drops).
 Encoder edits don't write bobbin state directly — they call
 `params:delta(...)`, so the PARAMS menu and the encoders are always the same
 source of truth. The remaining fine-tuning params (twist, scatter, pan) live
@@ -165,7 +165,7 @@ The 128×64 layout is dense and functional, all text-based (no rotation tricks):
 six 8-pixel **bobbin rows** across the top, each showing index, a weight bar,
 the tension label, and a position dot, with a faint fill behind the selected
 row. Below that, a **page readout** for the selected bobbin shows both currently
-editable param values and `page N/4`. The bottom strip carries **REC/FROZEN**, an
+editable param values and `page N/5`. The bottom strip carries **REC/FROZEN**, an
 input amp meter, the moving **rec-head** dot (driven by the `rec_phase` poll, dimmer
 when frozen), and a small **crush indicator** that brightens with the crush amount.
 Two polls feed it — `amp_in` and `rec_phase` — and a separate redraw loop runs at
